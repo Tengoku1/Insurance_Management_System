@@ -5,6 +5,8 @@ import tkinter as tk
 from tkinter import messagebox, ttk, N,W,S,E, filedialog, messagebox
 import DB
 import pandas as pd
+import ttkbootstrap as tb
+from ttkbootstrap.constants import *
 
 class UserInterface: 
 
@@ -15,55 +17,70 @@ class UserInterface:
         self.root.geometry("1440x900")
         self.search_var = tk.StringVar()
         self.db_manager = DB.data_base()
+
+
+        style = tb.Style()
+        style.configure("Treeview", rowheight=28, font=("Segoe UI", 10))
+        style.configure("Treeview.Heading", font=("Segoe UI", 10, "bold"))
+
+        self.root.grid_columnconfigure(0, weight=1)
+        self.root.grid_rowconfigure(1, weight=1)
+
+        #Creating UI for program
+        mainframe = tb.Frame(root, padding=15)
+        mainframe.grid(column=0, row=0, sticky="ew") #Main Grid
+
+        #Action Section of Program
+        action_frame = tb.Frame(mainframe)
+        action_frame.pack(fill="x", pady=(0, 12))
+        #Buttons for Actions
+        tb.Button(
+            mainframe, text="Import Excel", command=self.import_xlsx, bootstyle="success"
+        ).pack(side=tk.LEFT, padx=(0, 8))
+
+        tb.Button(
+            mainframe,
+            text="Export Excel",
+            command=self.db_manager.export_xlsx, bootstyle="info-outline"
+        ).pack(side=tk.LEFT, padx=(0, 8))
+
+        tb.Button(
+            mainframe, text="View Database", command=self.view_data, bootstyle="primary",
+        ).pack(side=tk.LEFT)
+        #Filter frame for data
+        filter_frame = tb.LabelFrame(mainframe, text=" Search and Filter ", padding=10, bootstyle="secondary")
+        filter_frame.pack(fill="x")
+
+        tb.Label(filter_frame, text="First Name: ").pack(padx=5, side=tk.LEFT)
+        self.first_n = tk.StringVar()
+        tb.Entry(filter_frame, textvariable=self.first_n, width=16).pack(padx=(0, 15), side=tk.LEFT)
+
+        tb.Label(filter_frame, text="Last Name: ").pack(padx=5, side=tk.LEFT)
+        self.last_n = tk.StringVar()
+        tb.Entry(filter_frame, textvariable=self.last_n, width=16).pack(padx=(0, 15), side=tk.LEFT)
+
+        tb.Button(
+                    filter_frame, text="Filter and View Data", command=self.filter_data, bootstyle="primary"
+                ).pack(side=tk.RIGHT, padx=5)
+
+        tb.Button(
+                    filter_frame, text="Clear Filter", command=self.view_data, bootstyle="secondary-outline"
+                ).pack(side=tk.RIGHT, padx=5)
+        
+        tb.Button(
+                    filter_frame, text="Delete Rows", command=self.delete_rows, bootstyle="danger"
+                ).pack(side=tk.RIGHT, padx=5)
+        
+        #Table data and sizing
         col = ("First", "M", "Last", "Address", "City", "State", "zip", "Eff_Date", "Exp_Date", 
                "LOB", "Six_months", "Twelve_months", "Policy_number", "Company", "Comments")
-        self.tree = ttk.Treeview(root, columns=col, show="headings")
-
+        self.tree = tb.Treeview(root, columns=col, show="headings")
+        
         self.tree.bind("<Double-1>", self.double_click_edit)
         self.tree.bind("<Delete>", self.delete_rows)
         self.tree.bind("<BackSpace>", self.delete_rows)
-
-        #Creating UI for program
-        mainframe = ttk.Frame(root, padding=(3, 3, 12, 12))
-        mainframe.grid(column=0, row=0, sticky=(N, W, E, S)) #Main Grid
-
-        #Filtering Section of Program
-        filtering_frame = ttk.Frame(mainframe, padding=5)
-        filtering_frame.grid(column=0, row=3, columnspan=3, sticky=tk.W)
-
-        ttk.Label(filtering_frame, text="First Name: ").pack(padx=3, side=tk.LEFT)
-        self.first_n = tk.StringVar()
-        ttk.Entry(filtering_frame, textvariable=self.first_n, width=12).pack(padx=3, side=tk.LEFT)
-
-        ttk.Label(filtering_frame, text="Last Name: ").pack(padx=3, side=tk.LEFT)
-        self.last_n = tk.StringVar()
-        ttk.Entry(filtering_frame, textvariable=self.last_n, width=12).pack(padx=3, side=tk.LEFT)
-        #Buttons
-        ttk.Button(
-                    filtering_frame, text="Filter and View Data", command=self.filter_data
-                ).pack(side=tk.LEFT, padx=5)
-
-        ttk.Button(
-                    filtering_frame, text="Clear Filter", command=self.view_data
-                ).pack(side=tk.LEFT, padx=2)
         
-        ttk.Button(
-                    filtering_frame, text="Delete Rows", command=self.delete_rows
-                ).pack(side=tk.LEFT, padx=3)
-        
-        ttk.Button(
-            mainframe, text="Import Excel", command=self.import_xlsx
-        ).grid(column=0, row=0, padx=5, pady=5, sticky=tk.W)
-
-        ttk.Button(
-            mainframe,
-            text="Export Excel",
-            command=self.db_manager.export_xlsx,
-        ).grid(column=1, row=0, padx=5, pady=5, sticky=tk.W)
-
-        ttk.Button(
-            mainframe, text="View Database", command=self.view_data
-        ).grid(column=2, row=0, padx=5, pady=5, sticky=tk.W)
+      
         self.root.mainloop()
 
     #Imports the excel file, only excel no csv or any other type
@@ -178,6 +195,6 @@ class UserInterface:
         conn.close()
 
 if __name__ == "__main__":
-  root = tk.Tk()
+  root = tb.Window("tokyo-night-dark")
   app = UserInterface(root)
   root.mainloop()
