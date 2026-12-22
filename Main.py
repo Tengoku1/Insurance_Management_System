@@ -35,17 +35,17 @@ class UserInterface:
         action_frame.pack(fill="x", pady=(0, 12))
         #Buttons for Actions
         tb.Button(
-            mainframe, text="Import Excel", command=self.import_xlsx, bootstyle="success"
+            action_frame, text="Import Excel", command=self.import_xlsx, bootstyle="success"
         ).pack(side=tk.LEFT, padx=(0, 8))
 
         tb.Button(
-            mainframe,
+            action_frame,
             text="Export Excel",
             command=self.db_manager.export_xlsx, bootstyle="info-outline"
         ).pack(side=tk.LEFT, padx=(0, 8))
 
         tb.Button(
-            mainframe, text="View Database", command=self.view_data, bootstyle="primary",
+            action_frame, text="View Database", command=self.view_data, bootstyle="primary",
         ).pack(side=tk.LEFT)
         #Filter frame for data
         filter_frame = tb.LabelFrame(mainframe, text=" Search and Filter ", padding=10, bootstyle="secondary")
@@ -74,15 +74,28 @@ class UserInterface:
         #Table data and sizing
         col = ("First", "M", "Last", "Address", "City", "State", "zip", "Eff_Date", "Exp_Date", 
                "LOB", "Six_months", "Twelve_months", "Policy_number", "Company", "Comments")
+        col_customs = {
+            "First": 100,
+            "M": 35,
+            "Address": 180,
+            "City": 45,
+            "State": 35,
+            "zip": 45,
+            "Eff_Date": 110,
+            "Exp_Date": 110,
+            "Policy_number": 150,
+            "Company": 150,
+            "Comments": 300,
+        }
         self.tree = tb.Treeview(root, columns=col, show="headings")
-        
+        for c in col:
+            self.tree.heading(c, text=c.title())
+            self.tree.column(column=c, width=col_customs.get(c, 80), stretch=False)
+        self.tree.grid(column=0, row=1, sticky="nsew", padx=15, pady=(0, 15))
         self.tree.bind("<Double-1>", self.double_click_edit)
         self.tree.bind("<Delete>", self.delete_rows)
         self.tree.bind("<BackSpace>", self.delete_rows)
         
-      
-        self.root.mainloop()
-
     #Imports the excel file, only excel no csv or any other type
     def import_xlsx(self):
         file_path = filedialog.askopenfilename(filetypes=[("Excel files", "*.xlsx *.xls"), ("All files", "*.*")])
@@ -97,40 +110,16 @@ class UserInterface:
         self.search_var.set("")
         for i in self.tree.get_children():
             self.tree.delete(i)
-        
-        col = ("First", "M", "Last", "Address", "City", "State", "zip", "Eff_Date", "Exp_Date", 
-               "LOB", "Six_months", "Twelve_months", "Policy_number", "Company", "Comments")
-
-        col_customs = {
-            "First": 50,
-            "M": 35,  
-            "Address": 180, 
-            "City": 45, 
-            "State": 35, 
-            "zip": 45,
-            "Eff_Date": 110, 
-            "Exp_Date": 110, 
-            "Policy_number": 110,
-            "Company": 110, 
-            "Comments": 200
-        }
-        for c in col:
-            self.tree.heading(c, text=c.title())
-            self.tree.column(column=c, width=col_customs.get(c, 80), stretch=False)
-
-        self.root.grid_rowconfigure(4, weight=1)
-        self.root.grid_columnconfigure(6, weight=1)
-        self.tree.grid(column=0, row=4, sticky="nsew", padx=10, pady=10, columnspan=10)
-
 
         with sqlite3.connect(self.db_manager.db_name) as conn:
             cursor = conn.cursor()
-            cursor.execute("SELECT rowid, First, M, Last, Address, City, State, zip, " 
-            "Eff_Date, Exp_Date, LOB, Six_months, Twelve_months, Policy_number, " 
-            "Company, Comments FROM clients")
+            cursor.execute(
+                "SELECT rowid, First, M, Last, Address, City, State, zip, "
+                "Eff_Date, Exp_Date, LOB, Six_months, Twelve_months, Policy_number, "
+                "Company, Comments FROM clients"
+            )
             for row in cursor.fetchall():
                 self.tree.insert("", tk.END, iid=row[0], values=row[1:])
-
     #Filters the search by the first name and last name, or first or last. Priority is first and last, then checks first if no last name detected. vice versa. 
     def filter_data(self):
         first_val = self.first_n.get().strip()
@@ -141,7 +130,7 @@ class UserInterface:
 
         results = self.db_manager.search_name(first_val, last_val)
         for row in results:
-            self.tree.insert("", tk.END, values=row)
+            self.tree.insert("", tk.END, iid=row[0], values=row[1:])
     #Double click function in data base editing
     def double_click_edit(self, event):        
         row_id = self.tree.identify_row(event.y)
@@ -195,6 +184,6 @@ class UserInterface:
         conn.close()
 
 if __name__ == "__main__":
-  root = tb.Window("tokyo-night-dark")
+  root = tb.Window("superhero")
   app = UserInterface(root)
   root.mainloop()

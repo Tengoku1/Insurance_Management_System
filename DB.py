@@ -53,7 +53,7 @@ class data_base:
             cursor = conn.cursor()
             if (first_n != "" and last_n != ""):
                 query = (
-                "SELECT First, M, Last, Address, City, State, zip, Eff_Date,"
+                "SELECT rowid, First, M, Last, Address, City, State, zip, Eff_Date,"
                 " Exp_Date, LOB, Six_months, Twelve_months, Policy_number, Company,"
                 " Comments FROM clients WHERE First LIKE ? AND Last LIKE ?"
                 )
@@ -61,7 +61,7 @@ class data_base:
             
             elif (first_n != ""):
                 query = (
-                "SELECT First, M, Last, Address, City, State, zip, Eff_Date,"
+                "SELECT rowid, First, M, Last, Address, City, State, zip, Eff_Date,"
                 " Exp_Date, LOB, Six_months, Twelve_months, Policy_number, Company,"
                 " Comments FROM clients WHERE First LIKE ?"
                 )
@@ -69,14 +69,14 @@ class data_base:
 
             elif(last_n != ""):
                 query = (
-                "SELECT First, M, Last, Address, City, State, zip, Eff_Date,"
+                "SELECT rowid, First, M, Last, Address, City, State, zip, Eff_Date,"
                 " Exp_Date, LOB, Six_months, Twelve_months, Policy_number, Company,"
                 " Comments FROM clients WHERE Last LIKE ?"
                 )
                 cursor.execute(query, (f"%{last_n}%",))
             else:
                 query = (
-                "SELECT First, M, Last, Address, City, State, zip, Eff_Date,"
+                "SELECT rowid, First, M, Last, Address, City, State, zip, Eff_Date,"
                 " Exp_Date, LOB, Six_months, Twelve_months, Policy_number, Company,"
                 " Comments FROM clients"
                                 )
