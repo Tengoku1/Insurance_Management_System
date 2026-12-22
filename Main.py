@@ -2,7 +2,7 @@
 import csv
 import sqlite3
 import tkinter as tk
-from tkinter import messagebox, ttk, N,W,S,E, filedialog
+from tkinter import messagebox, ttk, N,W,S,E, filedialog, messagebox
 import DB
 import pandas as pd
 
@@ -12,7 +12,7 @@ class UserInterface:
         #Initialize consts. 
         self.root = root 
         self.root.title("Insurance Database Manager")
-        self.root.geometry("1280x720")
+        self.root.geometry("1440x900")
         self.search_var = tk.StringVar()
         self.db_manager = DB.data_base()
         col = ("First", "M", "Last", "Address", "City", "State", "zip", "Eff_Date", "Exp_Date", 
@@ -20,10 +20,37 @@ class UserInterface:
         self.tree = ttk.Treeview(root, columns=col, show="headings")
 
         self.tree.bind("<Double-1>", self.double_click_edit)
+        self.tree.bind("<Delete>", self.delete_rows)
+        self.tree.bind("<BackSpace>", self.delete_rows)
+
         #Creating UI for program
         mainframe = ttk.Frame(root, padding=(3, 3, 12, 12))
         mainframe.grid(column=0, row=0, sticky=(N, W, E, S)) #Main Grid
 
+        #Filtering Section of Program
+        filtering_frame = ttk.Frame(mainframe, padding=5)
+        filtering_frame.grid(column=0, row=3, columnspan=3, sticky=tk.W)
+
+        ttk.Label(filtering_frame, text="First Name: ").pack(padx=3, side=tk.LEFT)
+        self.first_n = tk.StringVar()
+        ttk.Entry(filtering_frame, textvariable=self.first_n, width=12).pack(padx=3, side=tk.LEFT)
+
+        ttk.Label(filtering_frame, text="Last Name: ").pack(padx=3, side=tk.LEFT)
+        self.last_n = tk.StringVar()
+        ttk.Entry(filtering_frame, textvariable=self.last_n, width=12).pack(padx=3, side=tk.LEFT)
+        #Buttons
+        ttk.Button(
+                    filtering_frame, text="Filter and View Data", command=self.filter_data
+                ).pack(side=tk.LEFT, padx=5)
+
+        ttk.Button(
+                    filtering_frame, text="Clear Filter", command=self.view_data
+                ).pack(side=tk.LEFT, padx=2)
+        
+        ttk.Button(
+                    filtering_frame, text="Delete Rows", command=self.delete_rows
+                ).pack(side=tk.LEFT, padx=3)
+        
         ttk.Button(
             mainframe, text="Import Excel", command=self.import_xlsx
         ).grid(column=0, row=0, padx=5, pady=5, sticky=tk.W)
@@ -37,31 +64,6 @@ class UserInterface:
         ttk.Button(
             mainframe, text="View Database", command=self.view_data
         ).grid(column=2, row=0, padx=5, pady=5, sticky=tk.W)
-
-        #Filtering Section of Program
-        filtering_frame = ttk.Frame(mainframe, padding=5)
-        filtering_frame.grid(column=0, row=3, columnspan=3, sticky=tk.W)
-
-        ttk.Label(filtering_frame, text="First Name: ").pack(padx=3, side=tk.LEFT)
-        self.first_n = tk.StringVar()
-        ttk.Entry(filtering_frame, textvariable=self.first_n, width=12).pack(padx=3, side=tk.LEFT)
-
-        ttk.Label(filtering_frame, text="Last Name: ").pack(padx=3, side=tk.LEFT)
-        self.last_n = tk.StringVar()
-        ttk.Entry(filtering_frame, textvariable=self.last_n, width=12).pack(padx=3, side=tk.LEFT)
-
-        ttk.Button(
-                    filtering_frame, text="Filter and View Data", command=self.filter_data
-                ).pack(side=tk.LEFT, padx=5)
-
-        ttk.Button(
-                    filtering_frame, text="Clear Filter", command=self.view_data
-                ).pack(side=tk.LEFT, padx=2)
-        
-        ttk.Button(
-                            filtering_frame, text="Clear Filter", command=self.view_data
-                        ).pack(side=tk.LEFT, padx=2)
-        
         self.root.mainloop()
 
     #Imports the excel file, only excel no csv or any other type
@@ -78,15 +80,31 @@ class UserInterface:
         self.search_var.set("")
         for i in self.tree.get_children():
             self.tree.delete(i)
-
+        
         col = ("First", "M", "Last", "Address", "City", "State", "zip", "Eff_Date", "Exp_Date", 
                "LOB", "Six_months", "Twelve_months", "Policy_number", "Company", "Comments")
 
+        col_customs = {
+            "First": 50,
+            "M": 35,  
+            "Address": 180, 
+            "City": 45, 
+            "State": 35, 
+            "zip": 45,
+            "Eff_Date": 110, 
+            "Exp_Date": 110, 
+            "Policy_number": 110,
+            "Company": 110, 
+            "Comments": 200
+        }
         for c in col:
             self.tree.heading(c, text=c.title())
-            self.tree.column(column=c,width=80)
+            self.tree.column(column=c, width=col_customs.get(c, 80), stretch=False)
 
-        self.tree.grid(column=0, row=4, sticky="nsew")
+        self.root.grid_rowconfigure(4, weight=1)
+        self.root.grid_columnconfigure(6, weight=1)
+        self.tree.grid(column=0, row=4, sticky="nsew", padx=10, pady=10, columnspan=10)
+
 
         with sqlite3.connect(self.db_manager.db_name) as conn:
             cursor = conn.cursor()
@@ -122,7 +140,7 @@ class UserInterface:
         x, y, width, height = bbox
         cur_val = self.tree.item(row_id, "values")[col_index]
         entry = tk.Entry(self.tree)
-        entry.place(x=x, y=y, width=width, heght=height)
+        entry.place(x=x, y=y, width=width, height=height)
         entry.insert(0, cur_val)
         entry.select_range(0, tk.END)
         entry.focus()
@@ -130,10 +148,10 @@ class UserInterface:
         def save_or_nsave(event=None):
             new_val = entry.get()
 
-            with sqlite3.connect(self.db_manager.db_name):
+            with sqlite3.connect(self.db_manager.db_name) as conn:
                 cursor = conn.cursor()
                 cursor.execute(
-                    f'UPDATE clients SET "{col_names}" = ? WHERE row_id = ?',
+                    f'UPDATE clients SET "{col_names}" = ? WHERE rowid = ?',
                     (new_val, int(row_id))
                 )
             vals = list(self.tree.item(row_id, "values"))
@@ -144,7 +162,20 @@ class UserInterface:
         entry.bind("<Return>", save_or_nsave)
         entry.bind("<Escape>", lambda e: entry.destroy())
         entry.bind("<FocusOut>", lambda e: entry.destroy())
-
+    #Functionallity to delete rows based on need
+    def delete_rows(self, event = None):
+        selected = self.tree.selection()
+        if not selected:
+            return
+        if not messagebox.askyesno("Confirm Deletion", f'Delete {len(selected)} selected row(s)?'):
+            return
+        conn = sqlite3.connect(self.db_manager.db_name)
+        cursor = conn.cursor()
+        for row_id in selected:
+            cursor.execute('DELETE FROM clients WHERE rowid = ?', (int(row_id),))
+            self.tree.delete(row_id)
+        conn.commit()
+        conn.close()
 
 if __name__ == "__main__":
   root = tk.Tk()
