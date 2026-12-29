@@ -1,11 +1,13 @@
 #Database.py
 import sqlite3
 import pandas as pd
+from DB_clean import data_cleaning
 #Consts for clarity later
-cols = ("First, M, Last, Address, " \
-    "City, State, zip, Eff_Date, Exp_Date, " \
-    "LOB, Six_months, Twelve_months, Policy_number, " \
-    "Company, Comments")
+cols = (
+    "First", "M", "Last", "Address", "City", "State", "zip",
+    "Eff_Date", "Exp_Date", "LOB", "Six_months", "Twelve_months",
+    "Policy_number", "Company", "Comments"
+)
 col_lists = ", ".join(cols)
 placeholder = ", ".join(["?"] * len(cols))
 
@@ -40,7 +42,7 @@ class data_base:
             conn.commit()
     #Helper function to reduce code load on eyes
     def connect_helper(self):
-        return sqlite3.connect(self.db_name, timeout=5)
+        return sqlite3.connect(self.db_name, timeout=10)
     #Get all function as a SQL helper for view_data
     def get_all_clients(self):
         conn = self.connect_helper()
@@ -60,9 +62,9 @@ class data_base:
                     f'INSERT INTO clients ({col_lists}) VALUES ({placeholder})',
                     client
                 )
-            return cursor.lastrowid()
+            return cursor.lastrowid
         finally:
-            cursor.close()
+            conn.close()
 
     def delete_rows(self, rowids):
         conn = self.connect_helper()
@@ -76,22 +78,23 @@ class data_base:
 
 
     def update_cell(self, row_id, col_name, new_val):
-        if col_name not in col_lists:
-            return ValueError(f'Invalid column name: {col_name}')
+        if col_name not in cols:
+            raise ValueError(f'Invalid column name: {col_name}')
         conn = self.connect_helper()
         try:
             with conn:
-                conn.execute(f'UPDATE clients SET "{col_name}" = ? WHERE row_id = ?',
+                conn.execute(f'UPDATE clients SET "{col_name}" = ? WHERE rowid = ?',
                             (new_val, int(row_id)))
         finally:
             conn.close()
     
     def import_xlsx(self, file_path):
-        df = pd.read_excel(file_path).iloc[:, :15]
+        df = pd.read_excel(file_path, dtype=str).iloc[:, :15]
+        clean_df = data_cleaning.clean(df, cols)
         conn = self.connect_helper()
         try:
             with conn:
-                for row in df.itertuples(index=False):
+                for row in clean_df.itertuples(index=False):
                     vals = list(row)
                     conn.execute(f"INSERT INTO clients ({col_lists}) VALUES ({placeholder})", 
                                 vals)
@@ -103,7 +106,7 @@ class data_base:
         conn = self.connect_helper()
         try:
             with conn:
-                query = "SELECT * FROM clients"
+                query = (f"SELECT {col_lists} FROM clients")
                 df = pd.read_sql(query, conn)
                 df.to_excel(db_export, index=False)
         finally:
@@ -113,38 +116,28 @@ class data_base:
     def search_name(self, first_n="", last_n=""):
             conn = self.connect_helper()
             try:
-                with conn:
-                    cursor = conn.cursor()
-                    if (first_n != "" and last_n != ""):
-                        query = (
-                        "SELECT rowid, First, M, Last, Address, City, State, zip, Eff_Date,"
-                        " Exp_Date, LOB, Six_months, Twelve_months, Policy_number, Company,"
-                        " Comments FROM clients WHERE First LIKE ? AND Last LIKE ?"
-                        )
-                        cursor.execute(query, (f"%{first_n}%", f"%{last_n}%"))
-                    
-                    elif (first_n != ""):
-                        query = (
-                        "SELECT rowid, First, M, Last, Address, City, State, zip, Eff_Date,"
-                        " Exp_Date, LOB, Six_months, Twelve_months, Policy_number, Company,"
-                        " Comments FROM clients WHERE First LIKE ?"
-                        )
-                        cursor.execute(query, (f"%{first_n}%",))
+                cursor = conn.cursor()
+                if (first_n != "" and last_n != ""):
+                    query = (
+                    f"SELECT rowid, {col_lists} FROM clients WHERE First LIKE ? AND Last LIKE ?"
+                    )
+                    cursor.execute(query, (f"%{first_n}%", f"%{last_n}%"))
+                
+                elif (first_n != ""):
+                    query = (
+                    f"SELECT rowid, {col_lists} FROM clients WHERE First LIKE ?"
+                    )
+                    cursor.execute(query, (f"%{first_n}%",))
 
-                    elif(last_n != ""):
-                        query = (
-                        "SELECT rowid, First, M, Last, Address, City, State, zip, Eff_Date,"
-                        " Exp_Date, LOB, Six_months, Twelve_months, Policy_number, Company,"
-                        " Comments FROM clients WHERE Last LIKE ?"
-                        )
-                        cursor.execute(query, (f"%{last_n}%",))
-                    else:
-                        query = (
-                        "SELECT rowid, First, M, Last, Address, City, State, zip, Eff_Date,"
-                        " Exp_Date, LOB, Six_months, Twelve_months, Policy_number, Company,"
-                        " Comments FROM clients"
-                                        )
-                        cursor.execute(query)
-                    return cursor.fetchall()
+                elif(last_n != ""):
+                    query = (
+                    f"SELECT rowid, {col_lists} FROM clients WHERE Last LIKE ?"
+                    )
+                    cursor.execute(query, (f"%{last_n}%",))
+                else:
+                    query = (
+                    f"SELECT rowid, {col_lists} FROM clients")
+                    cursor.execute(query)
+                return cursor.fetchall()
             finally:
                 conn.close()
