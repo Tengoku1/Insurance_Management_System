@@ -1,3 +1,9 @@
+<<<<<<< HEAD
 PySide6
 pandas
 openpyxl
+=======
+PySide6
+pandas
+openpyxl
+>>>>>>> de66ef3 (Dashboard QOL changes)

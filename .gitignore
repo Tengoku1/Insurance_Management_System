@@ -24,4 +24,8 @@ dist/
 .vscode/
 .idea/
 .DS_Store
+<<<<<<< HEAD
 Thumbs.db
+=======
+Thumbs.db
+>>>>>>> de66ef3 (Dashboard QOL changes)

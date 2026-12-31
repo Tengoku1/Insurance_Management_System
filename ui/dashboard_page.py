@@ -58,13 +58,15 @@ class DashboardPage(QWidget):
         rem_layout = QHBoxLayout(rem_box)
         rem_layout.setSpacing(14)
 
-        # Left column: clickable client list
+        # Left column: clickable / keyboard-navigable client list
         left_col = QVBoxLayout()
         left_col.addWidget(QLabel("Select a Client:"))
         self.client_list = QListWidget()
         self.client_list.setMinimumWidth(220)
         self.client_list.setMaximumWidth(280)
-        self.client_list.itemClicked.connect(self.on_client_selected)
+        self.client_list.currentItemChanged.connect(
+            lambda current, _previous: self.on_client_selected(current)
+        )
         left_col.addWidget(self.client_list)
         rem_layout.addLayout(left_col, 1)
 
@@ -88,10 +90,11 @@ class DashboardPage(QWidget):
 
         filter_row.addStretch()
 
-        delete_btn = QPushButton("Delete Selected")
-        delete_btn.setObjectName("danger")
-        delete_btn.clicked.connect(self.delete_selected_reminders)
-        filter_row.addWidget(delete_btn)
+        self.delete_btn = QPushButton("Delete Selected")
+        self.delete_btn.setObjectName("danger")
+        self.delete_btn.setEnabled(False)
+        self.delete_btn.clicked.connect(self.delete_selected_reminders)
+        filter_row.addWidget(self.delete_btn)
 
         clear_btn = QPushButton("Clear Filter")
         clear_btn.clicked.connect(self.clear_filter)
@@ -112,6 +115,7 @@ class DashboardPage(QWidget):
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setDefaultSectionSize(30)
+        self.table.itemSelectionChanged.connect(self._update_delete_button_state)
 
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.Interactive)
@@ -123,7 +127,7 @@ class DashboardPage(QWidget):
 
         for key in (Qt.Key_Delete, Qt.Key_Backspace):
             sc = QShortcut(QKeySequence(key), self.table, self.delete_selected_reminders)
-            sc.setContext(Qt.WidgetShortcut)
+            sc.setContext(Qt.WidgetWithChildrenShortcut)
 
         right_col.addWidget(self.table)
         rem_layout.addLayout(right_col, 4)
@@ -153,6 +157,10 @@ class DashboardPage(QWidget):
         vbox.addWidget(val_lbl)
         vbox.addWidget(sub_lbl)
         return card, val_lbl, sub_lbl
+
+    def _update_delete_button_state(self):
+        has_selection = bool(self.table.selectedIndexes())
+        self.delete_btn.setEnabled(has_selection)
 
     def refresh(self):
         stats = self.db.get_annual_income_stats()
@@ -217,7 +225,11 @@ class DashboardPage(QWidget):
         self.name_input.blockSignals(True)
         self.name_input.clear()
         self.name_input.blockSignals(False)
+
+        self.client_list.blockSignals(True)
         self.client_list.setCurrentRow(0)
+        self.client_list.blockSignals(False)
+
         self.load_reminders_table()
 
     def load_reminders_table(self):
@@ -227,12 +239,21 @@ class DashboardPage(QWidget):
         today_str = QDate.currentDate().toString("yyyy-MM-dd")
 
         self.table.setRowCount(0)
+        overdue_count = 0
+
         for row_idx, (rem_id, client_name, remind_date, title, comments, done) in enumerate(rows):
             self.table.insertRow(row_idx)
             status_text = "Done" if done else "Open"
+            date_str = "" if remind_date is None else str(remind_date)
+            is_overdue = bool(not done and date_str and date_str < today_str)
+            is_today = bool(not done and date_str and date_str == today_str)
+
+            if is_overdue:
+                overdue_count += 1
+
             values = [
                 "" if client_name is None else str(client_name),
-                "" if remind_date is None else str(remind_date),
+                date_str,
                 "" if title is None else str(title),
                 "" if comments is None else str(comments),
                 status_text,
@@ -245,22 +266,19 @@ class DashboardPage(QWidget):
 
                 if done:
                     item.setForeground(QColor("#6c7086"))
-                elif remind_date and remind_date < today_str and col_idx in (1, 4):
+                elif is_overdue and col_idx in (1, 4):
                     item.setForeground(QColor("#ef4444"))
-                elif remind_date == today_str and col_idx in (1, 4):
+                elif is_today and col_idx in (1, 4):
                     item.setForeground(QColor("#f59e0b"))
 
                 self.table.setItem(row_idx, col_idx, item)
 
         distinct_clients = {name.strip().lower() for _, name, _, _, _, _ in rows if name}
-        overdue_count = sum(
-            1 for _, _, rdate, _, _, done in rows
-            if not done and rdate and rdate < today_str
-        )
         summary = f"Showing {len(rows)} reminder(s) across {len(distinct_clients)} client(s)"
         if overdue_count:
             summary += f"  •  {overdue_count} overdue"
         self.summary_label.setText(summary)
+        self._update_delete_button_state()
 
     def delete_selected_reminders(self):
         selected_rows = sorted(
