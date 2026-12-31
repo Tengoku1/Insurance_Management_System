@@ -82,4 +82,95 @@ QHeaderView::section {
     border-bottom: 1px solid #45475a;
     font-weight: bold;
 }
+QTextEdit, QDateEdit, QListWidget {
+    background-color: #181825;
+    border: 1px solid #45475a;
+    border-radius: 6px;
+    padding: 6px;
+    color: #cdd6f4;
+}
+
+QTextEdit:focus, QDateEdit:focus {
+    border: 1px solid #89b4fa;
+}
+QListWidget::item {
+    background-color: #1e1e2e;
+    border: 1px solid #313244;
+    border-radius: 4px;
+    padding: 8px;
+}
+QListWidget::item:selected {
+    background-color: #3b82f6;
+    color: white;
+    border: 1px solid #3b82f6;
+}
+QCalendarWidget QWidget {
+    background-color: #181825;
+    color: #cdd6f4;
+}
+QCalendarWidget QWidget#qt_calendar_navigationbar {
+    background-color: #313244;
+    border-bottom: 1px solid #45475a;
+}
+QCalendarWidget QToolButton {
+    color: #cdd6f4;
+    background-color: transparent;
+    font-weight: bold;
+    padding: 6px 10px;
+    border-radius: 4px;
+}
+QCalendarWidget QToolButton:hover {
+    background-color: #45475a;
+}
+QCalendarWidget QMenu, QCalendarWidget QSpinBox {
+    background-color: #313244;
+    color: #cdd6f4;
+}
+QCalendarWidget QAbstractItemView:enabled {
+    background-color: #181825;
+    color: #cdd6f4;
+    selection-background-color: #3b82f6;
+    selection-color: white;
+}
+QCalendarWidget QAbstractItemView:disabled {
+    color: #585b70;
+}
+QFrame#statCard {
+    background-color: #181825;
+    border: 1px solid #45475a;
+    border-radius: 8px;
+}
+QLabel#statTitle {
+    color: #bac2de;
+    font-size: 12px;
+    font-weight: bold;
+}
+QLabel#statValue {
+    font-size: 24px;
+    font-weight: bold;
+}
+QLabel#statSub {
+    color: #6c7086;
+    font-size: 11px;
+}
+QListWidget {
+    background-color: #181825;
+    color: #cdd6f4;
+    border: 1px solid #45475a;
+    border-radius: 6px;
+    padding: 4px;
+    outline: none;
+}
+QListWidget::item {
+    padding: 6px 8px;
+    border-radius: 4px;
+}
+QListWidget::item:selected {
+    background-color: #3b82f6;
+    color: white;
+}
+QCheckBox {
+    color: #cdd6f4;
+    spacing: 6px;
+}
 """
